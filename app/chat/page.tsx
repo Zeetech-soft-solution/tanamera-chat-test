@@ -67,7 +67,7 @@ export default function ChatTest() {
   const [conversationId, setConversationId] = useState<string | undefined>();
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [menu, setMenu] = useState<{ id: string; label: string; prompt?: string; empty?: string }[]>([]);
+  const [menu, setMenu] = useState<{ id: string; label: string; prompt?: string; empty?: string; query?: { tool: string; args: Record<string, unknown> } }[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   // The company the chat works in, from the companies this user may work in.
   const [companies, setCompanies] = useState<string[]>([]);
@@ -184,7 +184,8 @@ export default function ChatTest() {
         {menuOpen && (
           <div className="menu">
             {menu.map((it) => (
-              <button key={it.id} type="button" onClick={() => { setMenuOpen(false); if (it.prompt) ask(it.prompt); }}>{it.label}</button>
+              // An item Noviz AI answers without the model (My work) carries its query: run it as a next page.
+              <button key={it.id} type="button" onClick={() => { setMenuOpen(false); if (it.query) nextPage(it.query.tool, it.query.args); else if (it.prompt) ask(it.prompt); }}>{it.label}</button>
             ))}
           </div>
         )}
