@@ -30,7 +30,7 @@ The rest of this README describes the project with separate route folders (the t
 | `app/api/agents/red/noviz/stream/route.ts` | The same agent answered as a stream: the steps while Noviz AI works, then the answer (see "Steps while it works") | nothing |
 | `components/noviz/NovizSteps.tsx` + `noviz-steps.css` | "Working… 3.1s" with the current step, then "Worked 9.4s · 5 steps ▾" above the reply | the colours, to your theme |
 | `app/api/agents/red/noviz/next-page/route.ts` | "Show me more" under a result | nothing |
-| `app/api/agents/red/noviz/menu/route.ts` | The + menu items (Approvals, Mail) | nothing |
+| `app/api/agents/red/noviz/menu/route.ts` | The + menu items (My work, Mail). An item with `query` runs through the next-page route without the AI (see `app/chat/page.tsx`); one with `prompt` is sent as a question | nothing |
 | `app/api/agents/red/noviz/companies/route.ts` | The company selection: the companies the user may work in and the one to start in (see "Company") | nothing |
 | `app/api/agents/red/noviz/pdf/route.ts` | "Download PDF" under an answer (the gateway builds it from your ERPNext) | nothing |
 | `app/api/agents/red/noviz/pdf/document/route.ts` | "Download PDF" of one document (a quotation, an invoice): ERPNext's own print, through the gateway | nothing |

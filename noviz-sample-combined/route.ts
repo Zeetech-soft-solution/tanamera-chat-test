@@ -10,7 +10,7 @@
  *   POST /api/agents/red/noviz                       1. Chat: { message, conversationId, company } -> the answer
  *   POST /api/agents/red/noviz?route=stream          2. Stream: the steps while it works, then the answer
  *   POST /api/agents/red/noviz?route=next-page       3. Show more: { tool, args, conversationId, company } -> next page
- *   GET  /api/agents/red/noviz?route=menu            4. Menu: the + menu items (Approvals, Mail, ...)
+ *   GET  /api/agents/red/noviz?route=menu            4. Menu: the + menu items (My work, Mail, ...)
  *   GET  /api/agents/red/noviz?route=pdf             5. Report PDF: &spec=<the answer's report spec>
  *   GET  /api/agents/red/noviz?route=document-pdf    6. Document PDF: &doctype=&name=[&format=]
  *   GET  /api/agents/red/noviz?route=companies       7. Company selection: { companies, selected }
@@ -130,8 +130,11 @@ async function nextPage(request: Request) {
 }
 
 // ----------------------------------------------------------------------------
-// 4. Menu: GET ?route=menu -> { items: [{ id, label, prompt?, empty? }] }
-//    The + menu items Noviz AI offers for this ERP (Approvals, Mail, ...).
+// 4. Menu: GET ?route=menu -> { items: [{ id, label, prompt?, empty?, query? }] }
+//    The + menu items Noviz AI offers for this ERP (My work, Mail, ...). On a click:
+//    an item with `query` ({ tool, args }, My work) goes to ?route=next-page as
+//    { tool, args, conversationId, company }, answered without the AI; else `prompt`
+//    is sent as a question; an item with `empty` is shown as the reply.
 //    If the gateway cannot answer, the menu is simply empty.
 // ----------------------------------------------------------------------------
 
