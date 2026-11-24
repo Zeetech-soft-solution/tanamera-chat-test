@@ -145,7 +145,7 @@ shows a **Print** card under the answer, as ERPNext's own print view offers it:
 3. Nothing to choose (one format, no letter heads): the plain Download PDF button, as before.
 
 An ERPNext report's PDF (Profit and Loss Statement, ...) gets the same card with **Orientation**
-(Landscape / Portrait, in the report's `spec`). A PDF of the answer's own table keeps its plain button.
+(Landscape / Portrait, in the report's `spec`).
 
 ## Steps while it works (stream)
 
