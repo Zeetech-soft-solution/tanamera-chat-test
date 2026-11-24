@@ -115,9 +115,10 @@ function addPrintChoice(link: HTMLAnchorElement, route: string) {
 }
 
 /**
- * A report's print card, as ERPNext's report print offers it: the page
- * orientation (a report has no print formats), preselected as the answer
- * planned it. The orientation rides in the report's spec on the link.
+ * An ERPNext report's print card (a standard report such as Profit and Loss
+ * Statement, spec source "named_report"), as ERPNext's report print offers
+ * it: the page orientation (a report has no print formats), preselected as
+ * the answer planned it. It rides in the report's spec on the link.
  */
 function addReportPrintChoice(link: HTMLAnchorElement) {
   const url = new URL(link.href, window.location.origin);
@@ -127,7 +128,8 @@ function addReportPrintChoice(link: HTMLAnchorElement) {
   } catch {
     return;
   }
-  if (!spec || typeof spec !== "object") return;
+  // Only ERPNext's own reports; a PDF of the answer's own table keeps its plain button.
+  if (!spec || typeof spec !== "object" || spec.source !== "named_report") return;
   const current = spec.orientation === "Portrait" ? "Portrait" : "Landscape";
   printCard(link, [{ name: "orientation", label: "Orientation", items: [["Landscape", "Landscape"], ["Portrait", "Portrait"]], selected: current }], (u, v) => {
     u.searchParams.set("spec", JSON.stringify({ ...spec, orientation: v.orientation }));
