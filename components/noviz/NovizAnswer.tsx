@@ -36,15 +36,72 @@ const DARK: Record<string, string> = {
   "#F5F6F3": "#3a3a3a", "#FFFFFF": "#2a2a2a", "#E3E4DF": "#333333",
 };
 
+type PrintOptions = { formats: string[]; defaultFormat: string; selected: string; letterheads: string[] };
+
+// One read per document type while the page is open; a download changes the
+// user's last format, so that document type is read again next time.
+const printOptionsRead = new Map<string, Promise<PrintOptions | null>>();
+
+/**
+ * The print choice before a document's "Download PDF", as ERPNext's print
+ * view offers it: its print formats (ERPNext's default first, the user's last
+ * one preselected) and, when the ERP has letter heads, the letter head (the
+ * document's own unless another is picked). Nothing to choose: the button
+ * alone, as before. The choice rides on the download link (format, letterhead).
+ */
+function addPrintChoice(link: HTMLAnchorElement, route: string) {
+  const doctype = new URL(link.href, window.location.origin).searchParams.get("doctype");
+  if (!doctype) return;
+  if (!printOptionsRead.has(doctype)) {
+    printOptionsRead.set(doctype, fetch(`${route}?${new URLSearchParams({ doctype })}`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  }
+  printOptionsRead.get(doctype)!.then((options) => {
+    if (!options || !link.isConnected || link.previousElementSibling?.classList.contains("nz-print")) return;
+    if (options.formats.length <= 1 && !options.letterheads.length) return;
+    const choice = document.createElement("span");
+    choice.className = "nz-print";
+    const select = (name: string, label: string, items: [string, string][], selected: string) => {
+      const el = document.createElement("select");
+      el.name = name;
+      el.setAttribute("aria-label", label);
+      el.title = label;
+      for (const [value, text] of items) el.add(new Option(text, value, false, value === selected));
+      el.addEventListener("change", update);
+      choice.appendChild(el);
+      return el;
+    };
+    const format = options.formats.length > 1
+      ? select("format", "Print format", options.formats.map((f) => [f, f === options.defaultFormat ? `${f} (default)` : f]), options.selected)
+      : null;
+    const letterhead = options.letterheads.length
+      ? select("letterhead", "Letter head", [["", "Document's letter head"], ...options.letterheads.map((l): [string, string] => [l, l])], "")
+      : null;
+    function update() {
+      const url = new URL(link.href, window.location.origin);
+      if (format) url.searchParams.set("format", format.value);
+      if (letterhead?.value) url.searchParams.set("letterhead", letterhead.value);
+      else url.searchParams.delete("letterhead");
+      link.href = url.pathname + url.search;
+    }
+    update();
+    link.addEventListener("click", () => printOptionsRead.delete(doctype));
+    link.before(choice);
+  });
+}
+
 export function NovizAnswer(props: {
   html: string;
   onAsk: (text: string, hidden: boolean) => void;
   onNextPage: (tool: string, args: Record<string, unknown>) => void;
   pdfRoute?: string;
   documentPdfRoute?: string;
+  printOptionsRoute?: string;
   erpBaseUrl?: string;
 }) {
-  const { html, onAsk, onNextPage, pdfRoute = "/api/agents/red/noviz/pdf", documentPdfRoute = "/api/agents/red/noviz/pdf/document", erpBaseUrl = "" } = props;
+  const {
+    html, onAsk, onNextPage, pdfRoute = "/api/agents/red/noviz/pdf", documentPdfRoute = "/api/agents/red/noviz/pdf/document",
+    printOptionsRoute = "/api/agents/red/noviz/pdf/options", erpBaseUrl = "",
+  } = props;
   const ref = useRef<HTMLDivElement>(null);
   const themed = useMemo(() => html.replace(/#1B1E1C|#6B7268|#9BA098|#F5F6F3|#FFFFFF|#E3E4DF/gi, (c) => DARK[c.toUpperCase()]), [html]);
 
@@ -63,6 +120,7 @@ export function NovizAnswer(props: {
       } else if (href.startsWith(DOCUMENT_PDF_PATH)) {
         a.href = documentPdfRoute + href.slice(DOCUMENT_PDF_PATH.length);
         a.removeAttribute("target");
+        addPrintChoice(a, printOptionsRoute);
       } else if (erpBaseUrl) {
         a.href = erpBaseUrl + a.getAttribute("href");
         a.target = "_blank";

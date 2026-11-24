@@ -44,3 +44,10 @@
 .nz-root.nz-result .erp-agent-card-label { color: var(--nz-muted); text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 400; }
 .nz-root.nz-result .erp-agent-card-value { font-size: 13px; }
 .nz-root.nz-result a { color: var(--nz-brand); }
+
+/* The print choice before a document's "Download PDF" (NovizAnswer addPrintChoice). */
+.nz-result .nz-print { display: inline-flex; gap: 6px; margin: 10px 8px 0 0; vertical-align: middle; }
+.nz-result .nz-print select {
+  background: #2a2a2a; color: #e8e8e8; border: 1px solid #3a3a3a; border-radius: 6px;
+  padding: 5px 8px; font-size: 12px; max-width: 240px;
+}

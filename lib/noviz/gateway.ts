@@ -174,9 +174,17 @@ export async function novizPdf(user: NovizUser, spec: string): Promise<GatewayRe
   return response;
 }
 
-/** "Download PDF" of one document: ERPNext's own print, as the user. */
-export async function novizDocumentPdf(user: NovizUser, doctype: string, name: string, format?: string): Promise<GatewayResponse> {
-  const query = new URLSearchParams({ doctype, name, ...(format ? { format } : {}) });
+/** The print formats to choose from for a document type, as ERPNext's print
+ *  view lists them: `selected` is the user's last format, else ERPNext's
+ *  default; `letterheads` empty means ERPNext prints the document's own. */
+export async function novizPrintOptions(user: NovizUser, doctype: string): Promise<{ doctype: string; formats: string[]; defaultFormat: string; selected: string; letterheads: string[] }> {
+  return call(user, `/v1/chat/print-options?${new URLSearchParams({ doctype })}`, { method: "GET" });
+}
+
+/** "Download PDF" of one document: ERPNext's own print, as the user, in the
+ *  chosen format and letter head (ERPNext's defaults when none). */
+export async function novizDocumentPdf(user: NovizUser, doctype: string, name: string, format?: string, letterhead?: string): Promise<GatewayResponse> {
+  const query = new URLSearchParams({ doctype, name, ...(format ? { format } : {}), ...(letterhead ? { letterhead } : {}) });
   const response = await fetch(`${GATEWAY_URL}/v1/chat/document-pdf?${query}`, {
     headers: userHeaders(user),
     dispatcher: connection,
