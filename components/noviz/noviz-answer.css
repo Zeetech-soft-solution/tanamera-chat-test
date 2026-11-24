@@ -49,18 +49,20 @@
    below the answer's suggestion buttons, in its own colour (NovizAnswer addPrintChoice). */
 .nz-result .nz-print {
   display: block; box-sizing: border-box; width: 100%; max-width: 440px; margin: 14px 0 4px; padding: 12px 14px 14px;
-  border: 1px solid #2f5a48; border-left: 3px solid #1e7a5c; border-radius: 10px; background: #1b2a24;
+  border: 1px solid color-mix(in srgb, var(--nz-brand, #1e7a5c) 35%, transparent);
+  border-left: 3px solid var(--nz-brand, #1e7a5c); border-radius: 10px;
+  background: color-mix(in srgb, var(--nz-brand, #1e7a5c) 9%, #1f1f1f);
 }
-.nz-result .nz-print-title { font-size: 12px; font-weight: 600; color: #8fd1b4; margin-bottom: 8px; letter-spacing: .03em; text-transform: uppercase; }
-.nz-result .nz-print-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 12.5px; color: #b9c9c1; }
+.nz-result .nz-print-title { font-size: 12px; font-weight: 600; color: var(--nz-brand, #1e7a5c); margin-bottom: 8px; letter-spacing: .03em; text-transform: uppercase; }
+.nz-result .nz-print-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 12.5px; color: #c4c4c4; }
 .nz-result .nz-print-row span { width: 84px; flex: none; }
 .nz-result .nz-print-row select {
-  flex: 1; min-width: 0; height: 32px; background: #22332c; color: #e8efe9; border: 1px solid #355c4b; border-radius: 6px;
-  padding: 0 8px; font-size: 12.5px; outline: none;
+  flex: 1; min-width: 0; height: 32px; background: #262626; color: #e8e8e8;
+  border: 1px solid color-mix(in srgb, var(--nz-brand, #1e7a5c) 30%, #3a3a3a); border-radius: 6px; padding: 0 8px; font-size: 12.5px; outline: none;
 }
-.nz-result .nz-print-row select:focus { border-color: #1e7a5c; }
+.nz-result .nz-print-row select:focus { border-color: var(--nz-brand, #1e7a5c); }
 .nz-result .nz-print-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
-.nz-result .nz-print-actions a { margin: 0; border-radius: 8px; padding: 7px 14px; }
+.nz-result .nz-print-actions a { margin: 0; }
 
 /* The relay's download links (a document's or a report's PDF) as a button,
    in the print card and anywhere they stand alone. */
