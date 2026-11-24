@@ -42,12 +42,53 @@ type PrintOptions = { formats: string[]; defaultFormat: string; selected: string
 // user's last format, so that document type is read again next time.
 const printOptionsRead = new Map<string, Promise<PrintOptions | null>>();
 
+type PrintRow = { name: string; label: string; items: [string, string][]; selected: string };
+
 /**
- * The print choice before a document's "Download PDF", as ERPNext's print
- * view offers it: its print formats (ERPNext's default first, the user's last
- * one preselected) and, when the ERP has letter heads, the letter head (the
- * document's own unless another is picked). Nothing to choose: the button
- * alone, as before. The choice rides on the download link (format, letterhead).
+ * One print card: its choices and the Download PDF button together, below
+ * the answer's suggestion buttons (never inside their row, whose flex layout
+ * stretched the button next to it). Each choice is set on the download link
+ * as it changes (`apply`).
+ */
+function printCard(link: HTMLAnchorElement, rows: PrintRow[], apply: (url: URL, values: Record<string, string>) => void) {
+  if (!link.isConnected || link.closest(".nz-print")) return;
+  const card = document.createElement("div");
+  card.className = "nz-print";
+  const title = document.createElement("div");
+  title.className = "nz-print-title";
+  title.textContent = "Print";
+  card.appendChild(title);
+  const selects = rows.map((r) => {
+    const row = document.createElement("label");
+    row.className = "nz-print-row";
+    const caption = document.createElement("span");
+    caption.textContent = r.label;
+    const el = document.createElement("select");
+    el.name = r.name;
+    for (const [value, text] of r.items) el.add(new Option(text, value, false, value === r.selected));
+    el.addEventListener("change", update);
+    row.append(caption, el);
+    card.appendChild(row);
+    return el;
+  });
+  function update() {
+    const url = new URL(link.href, window.location.origin);
+    apply(url, Object.fromEntries(selects.map((s) => [s.name, s.value])));
+    link.href = url.pathname + url.search;
+  }
+  update();
+  (link.closest(".erp-agent-next-steps") ?? link).after(card);
+  const actions = document.createElement("div");
+  actions.className = "nz-print-actions";
+  actions.appendChild(link);
+  card.appendChild(actions);
+}
+
+/**
+ * A document's print card, as ERPNext's print view offers it: its print
+ * formats (ERPNext's default first, the user's last one preselected) and, when
+ * the ERP has letter heads, the letter head (the document's own unless another
+ * is picked). Nothing to choose: the button alone, as before.
  */
 function addPrintChoice(link: HTMLAnchorElement, route: string) {
   const doctype = new URL(link.href, window.location.origin).searchParams.get("doctype");
@@ -56,48 +97,40 @@ function addPrintChoice(link: HTMLAnchorElement, route: string) {
     printOptionsRead.set(doctype, fetch(`${route}?${new URLSearchParams({ doctype })}`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
   }
   printOptionsRead.get(doctype)!.then((options) => {
-    if (!options || !link.isConnected || link.closest(".nz-print")) return;
-    if (options.formats.length <= 1 && !options.letterheads.length) return;
-    // One card: the choices and the Download button together, apart from the answer's other buttons.
-    const card = document.createElement("div");
-    card.className = "nz-print";
-    const title = document.createElement("div");
-    title.className = "nz-print-title";
-    title.textContent = "Print";
-    card.appendChild(title);
-    const select = (name: string, label: string, items: [string, string][], selected: string) => {
-      const row = document.createElement("label");
-      row.className = "nz-print-row";
-      const caption = document.createElement("span");
-      caption.textContent = label;
-      const el = document.createElement("select");
-      el.name = name;
-      for (const [value, text] of items) el.add(new Option(text, value, false, value === selected));
-      el.addEventListener("change", update);
-      row.append(caption, el);
-      card.appendChild(row);
-      return el;
-    };
-    const format = options.formats.length > 1
-      ? select("format", "Format", options.formats.map((f) => [f, f === options.defaultFormat ? `${f} (default)` : f]), options.selected)
-      : null;
-    const letterhead = options.letterheads.length
-      ? select("letterhead", "Letter head", [["", "Document's letter head"], ...options.letterheads.map((l): [string, string] => [l, l])], "")
-      : null;
-    function update() {
-      const url = new URL(link.href, window.location.origin);
-      if (format) url.searchParams.set("format", format.value);
-      if (letterhead?.value) url.searchParams.set("letterhead", letterhead.value);
-      else url.searchParams.delete("letterhead");
-      link.href = url.pathname + url.search;
+    if (!options || (options.formats.length <= 1 && !options.letterheads.length)) return;
+    const rows: PrintRow[] = [];
+    if (options.formats.length > 1) {
+      rows.push({ name: "format", label: "Format", items: options.formats.map((f) => [f, f === options.defaultFormat ? `${f} (default)` : f]), selected: options.selected });
     }
-    update();
+    if (options.letterheads.length) {
+      rows.push({ name: "letterhead", label: "Letter head", items: [["", "Document's letter head"], ...options.letterheads.map((l): [string, string] => [l, l])], selected: "" });
+    }
     link.addEventListener("click", () => printOptionsRead.delete(doctype));
-    link.before(card);
-    const actions = document.createElement("div");
-    actions.className = "nz-print-actions";
-    actions.appendChild(link);
-    card.appendChild(actions);
+    printCard(link, rows, (url, v) => {
+      if (v.format) url.searchParams.set("format", v.format);
+      if (v.letterhead) url.searchParams.set("letterhead", v.letterhead);
+      else url.searchParams.delete("letterhead");
+    });
+  });
+}
+
+/**
+ * A report's print card, as ERPNext's report print offers it: the page
+ * orientation (a report has no print formats), preselected as the answer
+ * planned it. The orientation rides in the report's spec on the link.
+ */
+function addReportPrintChoice(link: HTMLAnchorElement) {
+  const url = new URL(link.href, window.location.origin);
+  let spec: any;
+  try {
+    spec = JSON.parse(url.searchParams.get("spec") || "");
+  } catch {
+    return;
+  }
+  if (!spec || typeof spec !== "object") return;
+  const current = spec.orientation === "Portrait" ? "Portrait" : "Landscape";
+  printCard(link, [{ name: "orientation", label: "Orientation", items: [["Landscape", "Landscape"], ["Portrait", "Portrait"]], selected: current }], (u, v) => {
+    u.searchParams.set("spec", JSON.stringify({ ...spec, orientation: v.orientation }));
   });
 }
 
@@ -129,6 +162,7 @@ export function NovizAnswer(props: {
       if (href.startsWith(NOVIZ_PDF_PATH)) {
         a.href = pdfRoute + href.slice(NOVIZ_PDF_PATH.length);
         a.removeAttribute("target");
+        addReportPrintChoice(a);
       } else if (href.startsWith(DOCUMENT_PDF_PATH)) {
         a.href = documentPdfRoute + href.slice(DOCUMENT_PDF_PATH.length);
         a.removeAttribute("target");

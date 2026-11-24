@@ -45,17 +45,19 @@
 .nz-root.nz-result .erp-agent-card-value { font-size: 13px; }
 .nz-root.nz-result a { color: var(--nz-brand); }
 
-/* The print card: a document's print choices and its Download PDF together (NovizAnswer addPrintChoice). */
+/* The print card: a document's print choices and its Download PDF together,
+   below the answer's suggestion buttons, in its own colour (NovizAnswer addPrintChoice). */
 .nz-result .nz-print {
-  display: block; max-width: 420px; margin: 12px 0 4px; padding: 10px 12px 12px;
-  border: 1px solid #3a3a3a; border-radius: 10px; background: #232323;
+  display: block; box-sizing: border-box; width: 100%; max-width: 440px; margin: 14px 0 4px; padding: 12px 14px 14px;
+  border: 1px solid #2f5a48; border-left: 3px solid #1e7a5c; border-radius: 10px; background: #1b2a24;
 }
-.nz-result .nz-print-title { font-size: 12px; font-weight: 600; color: #c4c4c4; margin-bottom: 8px; letter-spacing: .02em; }
-.nz-result .nz-print-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 12px; color: #9a9a9a; }
-.nz-result .nz-print-row span { width: 78px; flex: none; }
+.nz-result .nz-print-title { font-size: 12px; font-weight: 600; color: #8fd1b4; margin-bottom: 8px; letter-spacing: .03em; text-transform: uppercase; }
+.nz-result .nz-print-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 12.5px; color: #b9c9c1; }
+.nz-result .nz-print-row span { width: 84px; flex: none; }
 .nz-result .nz-print-row select {
-  flex: 1; min-width: 0; background: #2a2a2a; color: #e8e8e8; border: 1px solid #3a3a3a; border-radius: 6px;
-  padding: 6px 8px; font-size: 12px;
+  flex: 1; min-width: 0; height: 32px; background: #22332c; color: #e8efe9; border: 1px solid #355c4b; border-radius: 6px;
+  padding: 0 8px; font-size: 12.5px; outline: none;
 }
-.nz-result .nz-print-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
-.nz-result .nz-print-actions a { margin: 0; }
+.nz-result .nz-print-row select:focus { border-color: #1e7a5c; }
+.nz-result .nz-print-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+.nz-result .nz-print-actions a { margin: 0; border-radius: 8px; padding: 7px 14px; }
