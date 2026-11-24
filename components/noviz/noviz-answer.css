@@ -45,9 +45,17 @@
 .nz-root.nz-result .erp-agent-card-value { font-size: 13px; }
 .nz-root.nz-result a { color: var(--nz-brand); }
 
-/* The print choice before a document's "Download PDF" (NovizAnswer addPrintChoice). */
-.nz-result .nz-print { display: inline-flex; gap: 6px; margin: 10px 8px 0 0; vertical-align: middle; }
-.nz-result .nz-print select {
-  background: #2a2a2a; color: #e8e8e8; border: 1px solid #3a3a3a; border-radius: 6px;
-  padding: 5px 8px; font-size: 12px; max-width: 240px;
+/* The print card: a document's print choices and its Download PDF together (NovizAnswer addPrintChoice). */
+.nz-result .nz-print {
+  display: block; max-width: 420px; margin: 12px 0 4px; padding: 10px 12px 12px;
+  border: 1px solid #3a3a3a; border-radius: 10px; background: #232323;
 }
+.nz-result .nz-print-title { font-size: 12px; font-weight: 600; color: #c4c4c4; margin-bottom: 8px; letter-spacing: .02em; }
+.nz-result .nz-print-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 12px; color: #9a9a9a; }
+.nz-result .nz-print-row span { width: 78px; flex: none; }
+.nz-result .nz-print-row select {
+  flex: 1; min-width: 0; background: #2a2a2a; color: #e8e8e8; border: 1px solid #3a3a3a; border-radius: 6px;
+  padding: 6px 8px; font-size: 12px;
+}
+.nz-result .nz-print-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+.nz-result .nz-print-actions a { margin: 0; }

@@ -56,22 +56,30 @@ function addPrintChoice(link: HTMLAnchorElement, route: string) {
     printOptionsRead.set(doctype, fetch(`${route}?${new URLSearchParams({ doctype })}`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
   }
   printOptionsRead.get(doctype)!.then((options) => {
-    if (!options || !link.isConnected || link.previousElementSibling?.classList.contains("nz-print")) return;
+    if (!options || !link.isConnected || link.closest(".nz-print")) return;
     if (options.formats.length <= 1 && !options.letterheads.length) return;
-    const choice = document.createElement("span");
-    choice.className = "nz-print";
+    // One card: the choices and the Download button together, apart from the answer's other buttons.
+    const card = document.createElement("div");
+    card.className = "nz-print";
+    const title = document.createElement("div");
+    title.className = "nz-print-title";
+    title.textContent = "Print";
+    card.appendChild(title);
     const select = (name: string, label: string, items: [string, string][], selected: string) => {
+      const row = document.createElement("label");
+      row.className = "nz-print-row";
+      const caption = document.createElement("span");
+      caption.textContent = label;
       const el = document.createElement("select");
       el.name = name;
-      el.setAttribute("aria-label", label);
-      el.title = label;
       for (const [value, text] of items) el.add(new Option(text, value, false, value === selected));
       el.addEventListener("change", update);
-      choice.appendChild(el);
+      row.append(caption, el);
+      card.appendChild(row);
       return el;
     };
     const format = options.formats.length > 1
-      ? select("format", "Print format", options.formats.map((f) => [f, f === options.defaultFormat ? `${f} (default)` : f]), options.selected)
+      ? select("format", "Format", options.formats.map((f) => [f, f === options.defaultFormat ? `${f} (default)` : f]), options.selected)
       : null;
     const letterhead = options.letterheads.length
       ? select("letterhead", "Letter head", [["", "Document's letter head"], ...options.letterheads.map((l): [string, string] => [l, l])], "")
@@ -85,7 +93,11 @@ function addPrintChoice(link: HTMLAnchorElement, route: string) {
     }
     update();
     link.addEventListener("click", () => printOptionsRead.delete(doctype));
-    link.before(choice);
+    link.before(card);
+    const actions = document.createElement("div");
+    actions.className = "nz-print-actions";
+    actions.appendChild(link);
+    card.appendChild(actions);
   });
 }
 
