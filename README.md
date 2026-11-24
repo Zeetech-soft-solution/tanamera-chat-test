@@ -33,7 +33,8 @@ The rest of this README describes the project with separate route folders (the t
 | `app/api/agents/red/noviz/menu/route.ts` | The + menu items (My work, Mail). An item with `query` runs through the next-page route without the AI (see `app/chat/page.tsx`); one with `prompt` is sent as a question | nothing |
 | `app/api/agents/red/noviz/companies/route.ts` | The company selection: the companies the user may work in and the one to start in (see "Company") | nothing |
 | `app/api/agents/red/noviz/pdf/route.ts` | "Download PDF" under an answer (the gateway builds it from your ERPNext) | nothing |
-| `app/api/agents/red/noviz/pdf/document/route.ts` | "Download PDF" of one document (a quotation, an invoice): ERPNext's own print, through the gateway | nothing |
+| `app/api/agents/red/noviz/pdf/document/route.ts` | "Download PDF" of one document (a quotation, an invoice): ERPNext's own print, through the gateway, in the chosen format and letter head | nothing |
+| `app/api/agents/red/noviz/pdf/options/route.ts` | The print choice for a document type: its print formats (ERPNext's default first, the user's last one preselected) and letter heads (see "Print") | nothing |
 | `components/noviz/NovizAnswer.tsx` | Shows Noviz AI's tables, cards and charts under the message text; record IDs and next steps ask their follow-up | nothing |
 | `components/noviz/noviz-chat.css` | Noviz AI's result styles | never (same copy as every Noviz app) |
 | `components/noviz/noviz-answer.css` | Those results in your dark style | the colours, to your theme |
@@ -115,6 +116,36 @@ GET https://tanamera-gateway.noviz.in/v1/chat/companies      (same three headers
 In the template: `novizCompanies()` in `lib/noviz/gateway.ts`, the route
 `app/api/agents/red/noviz/companies/route.ts`, and the selection in the header of
 `app/page.tsx` (it remembers the last choice in the browser).
+
+## Print
+
+A document's answer (one purchase order, one invoice) has a **Download PDF** link. When that
+document type has more than one print format (or the ERP has letter heads), `NovizAnswer`
+shows a **Print** card under the answer, as ERPNext's own print view offers it:
+
+```
+┌ PRINT ─────────────────────────────────────────┐
+│ Format       [ Purchase Order V2 (default) ▾ ] │
+│ Letter head  [ Document's letter head      ▾ ] │  ← only when the ERP has letter heads
+│                               [ Download PDF ] │
+└────────────────────────────────────────────────┘
+```
+
+1. `GET /api/agents/red/noviz/pdf/options?doctype=Purchase Order` (gateway `GET /v1/chat/print-options`):
+   ```json
+   { "doctype": "Purchase Order",
+     "formats": ["Purchase Order V2", "Standard", "Purchase Order", "Purchase Order TMS"],
+     "defaultFormat": "Purchase Order V2", "selected": "Purchase Order TMS", "letterheads": [] }
+   ```
+   `selected` is the format the user last downloaded for this document type, else ERPNext's default.
+2. The download link gets `&format=…` (and `&letterhead=…` when one is picked):
+   `GET /api/agents/red/noviz/pdf/document?doctype=Purchase Order&name=PO-001&format=Purchase Order TMS`
+   (gateway `GET /v1/chat/document-pdf`). The PDF is ERPNext's own, as the user; the format is kept
+   as the user's last one, so it is preselected next time on any device.
+3. Nothing to choose (one format, no letter heads): the plain Download PDF button, as before.
+
+An ERPNext report's PDF (Profit and Loss Statement, ...) gets the same card with **Orientation**
+(Landscape / Portrait, in the report's `spec`). A PDF of the answer's own table keeps its plain button.
 
 ## Steps while it works (stream)
 
