@@ -61,3 +61,12 @@
 .nz-result .nz-print-row select:focus { border-color: #1e7a5c; }
 .nz-result .nz-print-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
 .nz-result .nz-print-actions a { margin: 0; border-radius: 8px; padding: 7px 14px; }
+
+/* The relay's download links (a document's or a report's PDF) as a button,
+   in the print card and anywhere they stand alone. */
+.nz-root a.erp-agent-next-step.noviz-ai-doc-download {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: 8px;
+  background: var(--nz-brand, #1e7a5c); border: 1px solid var(--nz-brand, #1e7a5c); color: #fff;
+  font-size: 12.5px; font-weight: 600; text-decoration: none; cursor: pointer; transition: background 0.15s ease;
+}
+.nz-root a.erp-agent-next-step.noviz-ai-doc-download:hover { background: var(--nz-brand-hover, #17634a); color: #fff; }
