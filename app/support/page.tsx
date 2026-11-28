@@ -33,6 +33,7 @@ async function api(path: string, init?: RequestInit) {
 }
 
 export default function SupportPage() {
+  const [tab, setTab] = useState<"new" | "mine">("new");
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [open, setOpen] = useState<Ticket | null>(null);
   const [subject, setSubject] = useState("");
@@ -80,6 +81,8 @@ export default function SupportPage() {
       if (fileInput.current) fileInput.current.value = "";
       setDone(`Ticket #${ticket.number} raised. Noviz support will look into it.`);
       await load();
+      await show(ticket.id);
+      setTab("mine");
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -103,8 +106,15 @@ export default function SupportPage() {
         <h1>Support</h1>
         <p className="muted">Tell Noviz support about a problem: what happened, copied text, screenshots.</p>
 
+        <div className="tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === "new"} className={tab === "new" ? "on" : ""}
+            onClick={() => { setTab("new"); setDone(""); setError(""); }}>New ticket</button>
+          <button type="button" role="tab" aria-selected={tab === "mine"} className={tab === "mine" ? "on" : ""}
+            onClick={() => { setTab("mine"); setError(""); load(); }}>My tickets{tickets.length ? ` (${tickets.length})` : ""}</button>
+        </div>
+
+        {tab === "new" && (
         <form className="panel" onSubmit={submit} onPaste={(e) => e.clipboardData.files.length && addFiles(e.clipboardData.files)}>
-          <h2>New ticket</h2>
           <label>Subject<input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} required /></label>
           <label>
             Description
@@ -121,11 +131,13 @@ export default function SupportPage() {
             ))}
           </div>
           {error && <p className="error">{error}</p>}
-          {done && <p className="ok">{done}</p>}
           <button type="submit" className="primary" disabled={busy || !subject.trim() || !description.trim()}>{busy ? "Sending…" : "Raise ticket"}</button>
         </form>
+        )}
 
-        <h2>My tickets</h2>
+        {tab === "mine" && (<>
+        {done && <p className="ok">{done}</p>}
+        {error && <p className="error">{error}</p>}
         {tickets.length === 0 ? <p className="muted">No tickets yet.</p> : (
           <table className="tickets">
             <thead><tr><th>#</th><th>Subject</th><th>Status</th><th>Raised</th></tr></thead>
@@ -160,6 +172,7 @@ export default function SupportPage() {
             {open.solution ? <pre className="text">{open.solution}</pre> : <p className="muted">Not yet. Noviz support will add it here.</p>}
           </section>
         )}
+        </>)}
       </main>
     </div>
   );

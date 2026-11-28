@@ -68,6 +68,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .support h1 { margin: 0 0 6px; font-size: 22px; }
 .support h2 { font-size: 16px; margin: 28px 0 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .support .panel h2 { margin-top: 0; }
+.support .tabs { display: flex; gap: 4px; margin-top: 18px; border-bottom: 1px solid var(--line); }
+.support .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 8px 14px; color: var(--muted); font: inherit; cursor: pointer; }
+.support .tabs button.on, .support .tabs button:hover { color: var(--text); }
+.support .tabs button.on { border-bottom-color: var(--accent); }
+.support .tabs + .panel { margin-top: 14px; }
+.support .tabs ~ .ok, .support .tabs ~ .error { margin-top: 14px; }
+.support .tabs ~ .tickets { margin-top: 14px; }
 .support h3 { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 16px 0 6px; }
 .support .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-top: 18px; display: flex; flex-direction: column; gap: 12px; }
 .support label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
