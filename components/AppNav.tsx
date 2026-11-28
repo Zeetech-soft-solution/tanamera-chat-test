@@ -1,5 +1,5 @@
 "use client";
-/** The site's menu: Home, Chat, the logged-in user and Logout. */
+/** The site's menu: Home, Chat, Support, the logged-in user and Logout. */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -19,6 +19,7 @@ export function AppNav() {
       <span className="brand">Tanamera · Noviz AI</span>
       <Link href="/" className={path === "/" ? "on" : ""}>Home</Link>
       <Link href="/chat" className={path === "/chat" ? "on" : ""}>Chat</Link>
+      <Link href="/support" className={path === "/support" ? "on" : ""}>Support</Link>
       <span className="who">{name}</span>
       <button type="button" onClick={logout}>Logout</button>
     </nav>

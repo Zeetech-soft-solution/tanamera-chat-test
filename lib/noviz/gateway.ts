@@ -96,6 +96,23 @@ export class NovizError extends Error {
   }
 }
 
+/**
+ * A request to the gateway as the user, answered as it comes (lib/noviz/support.ts
+ * uses it for pictures). Server only, like everything in this file.
+ */
+export async function gatewayRequest(user: NovizUser, path: string, init: { method: "GET" | "POST"; body?: Uint8Array; contentType?: string; json?: unknown } = { method: "GET" }): Promise<GatewayResponse> {
+  const body = init.json !== undefined ? JSON.stringify(init.json) : init.body;
+  const contentType = init.json !== undefined ? "application/json" : init.contentType;
+  const response = await fetch(`${GATEWAY_URL}${path}`, {
+    method: init.method,
+    headers: { ...userHeaders(user), ...(contentType ? { "Content-Type": contentType } : {}) },
+    body,
+    dispatcher: connection,
+  });
+  keepWarm();
+  return response;
+}
+
 async function call(user: NovizUser, path: string, init: { method: "GET" | "POST"; body?: unknown }) {
   const response = await fetch(`${GATEWAY_URL}${path}`, {
     method: init.method,

@@ -18,6 +18,10 @@ export default async function Home() {
             <b>Chat</b>
             <span>Ask about your ERPNext: sales, stock, approvals, reports.</span>
           </Link>
+          <Link href="/support" className="card">
+            <b>Support</b>
+            <span>Raise a ticket with Noviz support and follow its status.</span>
+          </Link>
         </div>
       </main>
     </div>
