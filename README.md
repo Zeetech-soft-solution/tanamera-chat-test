@@ -38,6 +38,7 @@ The rest of this README describes the project with separate route folders (the t
 | `components/noviz/NovizAnswer.tsx` | Shows Noviz AI's tables, cards and charts under the message text; record IDs and next steps ask their follow-up | nothing |
 | `components/noviz/noviz-chat.css` | Noviz AI's result styles | never (same copy as every Noviz app) |
 | `components/noviz/noviz-answer.css` | Those results in your dark style | the colours, to your theme |
+| `lib/noviz/support.ts` + `app/api/support/*` + `app/support/page.tsx` | Support tickets: the user raises a ticket (subject, description, pictures) and follows its status and Noviz support's solution (see "Support tickets") | the page, to your design |
 | `lib/currentUser.ts` | **The one function you replace**: return the signed-in chat user and the ERPNext session of their login | yes |
 | `app/login`, `app/api/auth/*`, `middleware.ts`, `components/AppNav.tsx` | This test site's own login (ERPNext user name and password, through the gateway), logout and menu | your chat has its own |
 
@@ -177,6 +178,70 @@ Your route passes the stream to the browser as it is (`stream/route.ts`); the pa
 with `fetch` + `response.body.getReader()` (`readEvents` in `app/page.tsx`) and shows
 `<NovizSteps>`. Behind nginx, keep `proxy_buffering` off for this route (the responses
 carry `X-Accel-Buffering: no`).
+
+## Support tickets
+
+A user raises a ticket for Noviz support from your app: a subject, a description and up to
+five pictures (screenshots). They follow its status and read the solution there. Your company
+admins see all of your company's tickets in the company admin page (Support tickets tab).
+
+Send the same headers as every gateway call. The user's ERPNext session is all the proof needed:
+
+```
+Authorization: Bearer tnt_<Noviz AI tenant key>
+X-Chat-User: <your chat user id>
+X-ERP-Session: <the user's ERPNext session id>
+```
+
+The gateway asks ERPNext who the session belongs to. The ticket is filed for that ERPNext user
+under your company. Your app never sends the user or the company, and a `userId` or `companyId`
+in the body is ignored. A user sees only their own tickets.
+
+| Call | Body | Answer |
+|---|---|---|
+| `POST /v1/support/tickets` | JSON `{ "subject": "…", "description": "…" }` (200 and 10,000 characters at most) | `201 { ticket }` |
+| `POST /v1/support/tickets/{id}/attachments` | the picture itself, `Content-Type: image/png`, `image/jpeg` or `image/webp` (5 MB at most) | `201 { attachment: { id, contentType, size, createdAt } }` |
+| `GET /v1/support/tickets` | | `{ tickets: [ticket, …] }`, the newest first |
+| `GET /v1/support/tickets/{id}` | | `{ ticket }` with `attachments` |
+| `GET /v1/support/tickets/{id}/attachments/{attachmentId}` | | the picture (its own type) |
+
+```json
+{ "ticket": {
+    "id": "4a29153b-…", "number": 1,
+    "subject": "Wrong total on an invoice", "description": "…",
+    "status": "open", "solution": null,
+    "userName": "Test User", "attachmentCount": 2,
+    "attachments": [ { "id": "91fb94e7-…", "contentType": "image/png", "size": 35352, "createdAt": "…" } ],
+    "createdAt": "2026-11-28T16:09:57.483Z", "updatedAt": "…" } }
+```
+
+**Raising a ticket with pictures** is two steps:
+
+1. `POST /v1/support/tickets` with the subject and description. Keep the `id` from the answer.
+2. For each picture, one `POST /v1/support/tickets/{id}/attachments` with the picture's bytes as the
+   body. Do not use form data or base64. Send the pictures one after the other.
+
+- `status`: `open` → `in_progress` → `resolved`. Noviz support sets it in its own console and writes
+  the `solution`. Read the tickets again to show changes; there is no push.
+- Show `subject`, `description` and `solution` as plain text, never as HTML.
+- A picture is recognised from its own bytes. A file that is not really a PNG, JPEG or WebP is refused.
+- Limits: 5 pictures per ticket and 10 new tickets per user per hour.
+- Errors: `{ error: { code, message } }` with the support service's message. The codes are
+  `not_found`, `invalid_file`, `rate_limited`, `support_refused`, `support_unavailable` (503) and
+  `support_not_available` (404, support is not switched on for this company). An ended ERPNext session
+  answers 401 `erp_session_expired`, as for the chat: log the user in again.
+
+In the template:
+
+- `lib/noviz/support.ts` makes the calls (`raiseTicket`, `addPicture`, `listTickets`, `getTicket`,
+  `picture`) through `gatewayRequest`, with the user from `currentNovizUser()`.
+- `app/api/support/tickets/…` are your app's routes. The browser calls them, and they add the
+  session on the server.
+- `app/support/page.tsx` is the Support page: a form, then the list and one ticket with its
+  pictures and solution.
+
+The session ID and tenant key stay on your server. The browser only ever talks to your own routes.
+Behind nginx, allow request bodies of 6 MB on the routes that take pictures (`client_max_body_size 6m`).
 
 ## Run the test chat
 
