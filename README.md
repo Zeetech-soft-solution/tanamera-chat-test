@@ -182,7 +182,7 @@ carry `X-Accel-Buffering: no`).
 ## Support tickets
 
 A user raises a ticket for Noviz support from your app: a subject, a description and up to
-five pictures (screenshots). They follow its status and read the solution there. Your company
+three pictures (screenshots). They follow its status and read the solution there. Your company
 admins see all of your company's tickets in the company admin page (Support tickets tab).
 
 Send the same headers as every gateway call. The user's ERPNext session is all the proof needed:
@@ -225,7 +225,7 @@ in the body is ignored. A user sees only their own tickets.
   the `solution`. Read the tickets again to show changes; there is no push.
 - Show `subject`, `description` and `solution` as plain text, never as HTML.
 - A picture is recognised from its own bytes. A file that is not really a PNG, JPEG or WebP is refused.
-- Limits: 5 pictures per ticket and 10 new tickets per user per hour.
+- Limits: 3 pictures per ticket and 10 new tickets per user per hour.
 - Errors: `{ error: { code, message } }` with the support service's message. The codes are
   `not_found`, `invalid_file`, `rate_limited`, `support_refused`, `support_unavailable` (503) and
   `support_not_available` (404, support is not switched on for this company). An ended ERPNext session

@@ -3,7 +3,7 @@
  * Server only. The gateway reads the user from their ERPNext session and files
  * the ticket under your company; your app never says who the user is.
  *
- *   raise: subject + description, then pictures one by one (PNG, JPEG or WebP, 5 MB each, 5 per ticket)
+ *   raise: subject + description, then pictures one by one (PNG, JPEG or WebP, 5 MB each, 3 per ticket)
  *   read:  the user's own tickets, their status (open, in_progress, resolved) and Noviz support's solution
  */
 import "server-only";

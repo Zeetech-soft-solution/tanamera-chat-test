@@ -22,7 +22,7 @@ interface Ticket {
 
 const STATUS: Record<Status, string> = { open: "Open", in_progress: "In progress", resolved: "Resolved" };
 const TYPES = ["image/png", "image/jpeg", "image/webp"];
-const MAX_PICTURES = 5;
+const MAX_PICTURES = 3;
 const MAX_BYTES = 5 * 1024 * 1024;
 
 async function api(path: string, init?: RequestInit) {
