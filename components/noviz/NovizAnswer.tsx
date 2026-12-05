@@ -184,7 +184,9 @@ export function NovizAnswer(props: {
       e.preventDefault();
       try {
         const q = JSON.parse(more.dataset.query || "{}");
-        return onNextPage(q.tool, q.args || {});
+        // A button of a form (Noviz AI's forms): its values go with the click.
+        const form = more.closest<HTMLFormElement>("form.nz-form");
+        return onNextPage(q.tool, form ? { ...(q.args || {}), values: formValues(form) } : q.args || {});
       } catch {
         return onAsk(more.dataset.action || "Show me more", true);
       }
@@ -198,4 +200,23 @@ export function NovizAnswer(props: {
 
   // The html is Noviz AI's own rendered result for this user's question.
   return <div ref={ref} className="nz-root nz-result" onClick={onClick} dangerouslySetInnerHTML={{ __html: themed }} />;
+}
+
+/**
+ * A form's values (Noviz AI's forms): each named input; a line table's cells
+ * are named "<table>.<row>.<column>" and become that table's rows.
+ */
+function formValues(form: HTMLFormElement): Record<string, unknown> {
+  const values: Record<string, any> = {};
+  form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("[name]").forEach((el) => {
+    if (el.disabled) return;
+    const value = el instanceof HTMLInputElement && el.type === "checkbox" ? (el.checked ? 1 : 0) : el.value;
+    const parts = el.name.split(".");
+    if (parts.length === 3) {
+      const rows: Record<string, unknown>[] = (values[parts[0]] ||= []);
+      (rows[Number(parts[1])] ||= {})[parts[2]] = value;
+    } else values[el.name] = value;
+  });
+  for (const k of Object.keys(values)) if (Array.isArray(values[k])) values[k] = values[k].filter(Boolean);
+  return values;
 }
