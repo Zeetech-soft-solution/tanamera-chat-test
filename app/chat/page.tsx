@@ -84,6 +84,26 @@ export default function ChatTest() {
       setCompany(remembered && list.includes(remembered) ? remembered : d.selected || undefined);
     }).catch(() => {});
   }, []);
+  // The open line: what Noviz AI says by itself (a report ERPNext has finished
+  // preparing), shown as its own message. Opened again when it drops.
+  useEffect(() => {
+    const line = new AbortController();
+    (async () => {
+      while (!line.signal.aborted) {
+        try {
+          const res = await fetch("/api/agents/red/noviz/events", { signal: line.signal });
+          if (res.status === 401) return; // signed out: the next question asks for the login
+          if (res.ok && res.body) {
+            await readEvents(res.body, (event, data) => {
+              if (event === "message") setMessages((m) => [...m, { id: crypto.randomUUID(), role: "assistant", content: data.reply, html: data.html }]);
+            });
+          }
+        } catch { /* dropped: opened again below */ }
+        await new Promise((r) => setTimeout(r, 5000));
+      }
+    })();
+    return () => line.abort();
+  }, []);
   function chooseCompany(name: string) {
     setCompany(name);
     window.localStorage.setItem(COMPANY_KEY, name);

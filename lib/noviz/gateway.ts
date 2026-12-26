@@ -88,6 +88,7 @@ export interface NovizAnswer {
   reply: string; // markdown
   html: string; // Noviz AI's tables / cards / charts (render with NovizAnswer)
   document: unknown | null; // a document attached to the answer, or null
+  waiting?: { name: string; title: string }[]; // reports ERPNext is preparing: each comes on the open line (novizEvents) when ready
 }
 
 export class NovizError extends Error {
@@ -146,7 +147,7 @@ export async function novizCompanies(user: NovizUser): Promise<{ companies: stri
 
 /** Your chat's own request: { message, conversationId }, with the selected company. */
 export async function askNoviz(user: NovizUser, message: string, conversationId?: string, company?: string): Promise<NovizAnswer> {
-  const answer = await call(user, "/v1/chat", { method: "POST", body: { message, conversationId, can_continue: true, company } });
+  const answer = await call(user, "/v1/chat", { method: "POST", body: { message, conversationId, can_continue: true, can_wait: true, company } });
   return untilFinal(user, answer.conversationId, answer);
 }
 
@@ -161,7 +162,7 @@ export async function streamNoviz(user: NovizUser, message: string, conversation
   const response = await fetch(`${GATEWAY_URL}/v1/chat/stream`, {
     method: "POST",
     headers: { ...userHeaders(user), "Content-Type": "application/json" },
-    body: JSON.stringify({ message, conversationId, company }),
+    body: JSON.stringify({ message, conversationId, can_wait: true, company }),
     dispatcher: connection,
   });
   keepWarm();
@@ -172,9 +173,22 @@ export async function streamNoviz(user: NovizUser, message: string, conversation
   return response;
 }
 
+/**
+ * The chat's open line (Server-Sent Events): what Noviz AI says by itself, as
+ * `message` events. Kept open while the chat is open; `signal` ends it.
+ */
+export async function novizEvents(user: NovizUser, signal: AbortSignal): Promise<GatewayResponse> {
+  const response = await fetch(`${GATEWAY_URL}/v1/chat/events`, { headers: userHeaders(user), dispatcher: connection, signal });
+  if (!response.ok) {
+    const json: any = await response.json().catch(() => ({}));
+    throw new NovizError(response.status, json.error?.code || "error", json.error?.message || `Noviz AI answered ${response.status}`);
+  }
+  return response;
+}
+
 /** "Show me more" under a result: the next page, without asking the AI again. */
 export async function novizNextPage(user: NovizUser, tool: string, args: Record<string, unknown>, conversationId?: string, company?: string): Promise<NovizAnswer> {
-  const answer = await call(user, "/v1/chat/next-page", { method: "POST", body: { tool, args, conversationId, can_continue: true, company } });
+  const answer = await call(user, "/v1/chat/next-page", { method: "POST", body: { tool, args, conversationId, can_continue: true, can_wait: true, company } });
   return untilFinal(user, conversationId, answer);
 }
 

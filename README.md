@@ -148,6 +148,19 @@ shows a **Print** card under the answer, as ERPNext's own print view offers it:
 An ERPNext report's PDF (Profit and Loss Statement, ...) gets the same card with **Orientation**
 (Landscape / Portrait, in the report's `spec`).
 
+## What Noviz AI says by itself (the open line)
+
+A long report (a year's profit and loss) is prepared by ERPNext in its background. The question is
+answered at once ("being prepared") and the report arrives by itself when it is ready:
+
+1. When the chat opens, open `GET /v1/chat/events` (same headers) and keep it open; open it again
+   when it drops. In this app: `app/api/agents/red/noviz/events/route.ts` and `app/chat/page.tsx`.
+2. Send `can_wait: true` with `/v1/chat`, `/v1/chat/stream` and `/v1/chat/next-page`. Without it
+   everything works as before: the report is run while the user waits.
+3. A `message` event is the finished report: `{ conversationId, reply, html, document, report }`,
+   shown like any answer in that conversation. One that finished while the chat was closed arrives
+   when the line is opened again.
+
 ## Steps while it works (stream)
 
 `POST /v1/chat/stream` takes the same headers and `{ message, conversationId, company }` and answers
