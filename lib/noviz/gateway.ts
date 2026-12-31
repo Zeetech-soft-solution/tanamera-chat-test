@@ -212,6 +212,11 @@ export async function novizPrintOptions(user: NovizUser, doctype: string): Promi
   return call(user, `/v1/chat/print-options?${new URLSearchParams({ doctype })}`, { method: "GET" });
 }
 
+/** The records a form's link field may name, by ERPNext's own search, as the user. */
+export async function novizLinkSearch(user: NovizUser, doctype: string, text: string): Promise<{ results: { value: string; label: string }[] }> {
+  return call(user, `/v1/chat/link-search?${new URLSearchParams({ doctype, text })}`, { method: "GET" });
+}
+
 /** "Download PDF" of one document: ERPNext's own print, as the user, in the
  *  chosen format and letter head (ERPNext's defaults when none). */
 export async function novizDocumentPdf(user: NovizUser, doctype: string, name: string, format?: string, letterhead?: string): Promise<GatewayResponse> {

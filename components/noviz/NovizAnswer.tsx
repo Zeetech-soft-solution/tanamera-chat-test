@@ -19,6 +19,8 @@
  * - pdfRoute: your route that returns a report's PDF (app/api/agents/red/noviz/pdf).
  * - documentPdfRoute: your route that returns one document's PDF
  *   (app/api/agents/red/noviz/pdf/document).
+ * - linkSearchRoute: your route that finds records for a form's link field
+ *   (app/api/agents/red/noviz/link-search).
  * - erpBaseUrl: other ERPNext links in results open there (empty hides them).
  */
 import { useEffect, useMemo, useRef } from "react";
@@ -143,11 +145,12 @@ export function NovizAnswer(props: {
   pdfRoute?: string;
   documentPdfRoute?: string;
   printOptionsRoute?: string;
+  linkSearchRoute?: string;
   erpBaseUrl?: string;
 }) {
   const {
     html, onAsk, onNextPage, pdfRoute = "/api/agents/red/noviz/pdf", documentPdfRoute = "/api/agents/red/noviz/pdf/document",
-    printOptionsRoute = "/api/agents/red/noviz/pdf/options", erpBaseUrl = "",
+    printOptionsRoute = "/api/agents/red/noviz/pdf/options", linkSearchRoute = "/api/agents/red/noviz/link-search", erpBaseUrl = "",
   } = props;
   const ref = useRef<HTMLDivElement>(null);
   const themed = useMemo(() => html.replace(/#1B1E1C|#6B7268|#9BA098|#F5F6F3|#FFFFFF|#E3E4DF/gi, (c) => DARK[c.toUpperCase()]), [html]);
@@ -177,6 +180,12 @@ export function NovizAnswer(props: {
     });
   });
 
+  // A form's link field (data-link, or data-link-from: the field that names the record type) offers matching records.
+  function onInput(e: React.FormEvent) {
+    const input = (e.target as HTMLElement).closest<HTMLInputElement>(".nz-form input[data-link], .nz-form input[data-link-from]");
+    if (input) searchLink(input, linkSearchRoute);
+  }
+
   function onClick(e: React.MouseEvent) {
     const target = e.target as HTMLElement;
     const more = target.closest<HTMLElement>(".erp-agent-next-page[data-query]");
@@ -199,7 +208,36 @@ export function NovizAnswer(props: {
   }
 
   // The html is Noviz AI's own rendered result for this user's question.
-  return <div ref={ref} className="nz-root nz-result" onClick={onClick} dangerouslySetInnerHTML={{ __html: themed }} />;
+  return <div ref={ref} className="nz-root nz-result" onClick={onClick} onInput={onInput} onFocus={onInput} dangerouslySetInnerHTML={{ __html: themed }} />;
+}
+
+const searches = new WeakMap<HTMLInputElement, ReturnType<typeof setTimeout>>();
+let linkLists = 0;
+/** The matches while the user types, in the browser's own list. */
+function searchLink(input: HTMLInputElement, route: string) {
+  clearTimeout(searches.get(input));
+  searches.set(input, setTimeout(async () => {
+    let doctype = input.dataset.link;
+    if (!doctype) {
+      // The field that names the type: in the same line, else in the form.
+      const parts = input.name.split(".");
+      parts[parts.length - 1] = input.dataset.linkFrom || "";
+      doctype = (input.form?.elements.namedItem(parts.join(".")) as HTMLInputElement | null)?.value;
+    }
+    if (!doctype) return;
+    const text = input.value;
+    const found = await fetch(`${route}?${new URLSearchParams({ doctype, text })}`).then((r) => (r.ok ? r.json() : { results: [] }), () => ({ results: [] }));
+    if (input.value !== text || !input.isConnected) return;
+    let list = input.list as HTMLElement | null;
+    if (!list) {
+      list = document.createElement("datalist");
+      list.id = `noviz-link-${++linkLists}`;
+      input.after(list);
+      input.setAttribute("list", list.id);
+      input.setAttribute("autocomplete", "off");
+    }
+    list.replaceChildren(...found.results.map((f: { value: string; label: string }) => Object.assign(document.createElement("option"), { value: f.value, label: f.label })));
+  }, 200));
 }
 
 /**
